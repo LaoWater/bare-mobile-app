@@ -144,7 +144,10 @@ export default function MessagesScreen() {
           </Text>
           <TouchableOpacity 
             style={styles.discoverButton}
-            onPress={() => router.push('/(tabs)/discover')}
+            onPress={() => {
+              console.log('Messages: Start Discovering button pressed');
+              router.push('/(tabs)/discover');
+            }}
           >
             <Heart color={COLORS.white} size={20} />
             <Text style={styles.discoverButtonText}>Start Discovering</Text>

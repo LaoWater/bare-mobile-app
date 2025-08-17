@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,25 +7,41 @@ import {
   StyleSheet,
   PanResponder,
   Animated,
+  Vibration,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
-import { X, Heart, Eye, Sparkles } from 'lucide-react-native';
+import { X, Heart, Eye, Sparkles, RotateCcw } from 'lucide-react-native';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-const CARD_WIDTH = screenWidth * 0.9;
-const CARD_HEIGHT = screenHeight * 0.65;
+const CARD_WIDTH = screenWidth * 0.85;
+const CARD_HEIGHT = screenHeight * 0.68;
+const SWIPE_THRESHOLD = screenWidth * 0.25;
 
 const COLORS = {
   primary: '#FF6B9D',
   secondary: '#4ECDC4',
   purple: '#845EC2',
-  gray: { 50: '#f9fafb', 100: '#f3f4f6', 600: '#4b5563', 800: '#1f2937' },
+  gradient: {
+    start: '#FF6B9D',
+    end: '#845EC2',
+  },
+  gray: { 
+    50: '#f9fafb', 
+    100: '#f3f4f6', 
+    200: '#e5e7eb',
+    400: '#9ca3af',
+    600: '#4b5563', 
+    800: '#1f2937',
+    900: '#111827'
+  },
   white: '#ffffff',
+  black: '#000000',
 };
 
-// Beautiful mock profiles with consent-first approach
+// Enhanced mock profiles
 const mockProfiles = [
   {
     id: '1',
@@ -35,6 +51,7 @@ const mockProfiles = [
     photo_url: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=400&h=600&fit=crop&crop=face',
     revealed: false,
     interests: ['hiking', 'coffee', 'photography'],
+    distance: '2 miles away',
   },
   {
     id: '2',
@@ -44,6 +61,7 @@ const mockProfiles = [
     photo_url: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=600&fit=crop&crop=face',
     revealed: false,
     interests: ['art', 'travel', 'music'],
+    distance: '5 miles away',
   },
   {
     id: '3',
@@ -53,6 +71,7 @@ const mockProfiles = [
     photo_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=600&fit=crop&crop=face',
     revealed: false,
     interests: ['yoga', 'nature', 'wellness'],
+    distance: '3 miles away',
   },
   {
     id: '4',
@@ -62,74 +81,140 @@ const mockProfiles = [
     photo_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=600&fit=crop&crop=face',
     revealed: false,
     interests: ['reading', 'cooking', 'dogs'],
+    distance: '1 mile away',
   },
 ];
 
 interface ProfileCardProps {
   profile: typeof mockProfiles[0];
+  index: number;
   isTop: boolean;
   onSwipe: (direction: 'left' | 'right') => void;
   onRevealRequest: () => void;
 }
 
-function ProfileCard({ profile, isTop, onSwipe, onRevealRequest }: ProfileCardProps) {
+function ProfileCard({ profile, index, isTop, onSwipe, onRevealRequest }: ProfileCardProps) {
   const pan = useRef(new Animated.ValueXY()).current;
   const rotate = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(isTop ? 1 : 0.95)).current;
+  const opacity = useRef(new Animated.Value(isTop ? 1 : 0.7)).current;
+
+  useEffect(() => {
+    if (isTop) {
+      Animated.parallel([
+        Animated.spring(scale, {
+          toValue: 1,
+          tension: 120,
+          friction: 8,
+          useNativeDriver: false,
+        }),
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(scale, {
+          toValue: 0.92 - (index * 0.02),
+          duration: 200,
+          useNativeDriver: false,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.7 - (index * 0.1),
+          duration: 200,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    }
+  }, [isTop, index, scale, opacity]);
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: () => isTop,
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return isTop && (Math.abs(gestureState.dx) > 5 || Math.abs(gestureState.dy) > 5);
+      },
       onPanResponderGrant: () => {
+        Vibration.vibrate(10);
         pan.setOffset({
           x: pan.x._value,
           y: pan.y._value,
         });
       },
-      onPanResponderMove: (event, gestureState) => {
+      onPanResponderMove: (_, gestureState) => {
         const { dx, dy } = gestureState;
-        pan.setValue({ x: dx, y: dy });
+        pan.setValue({ x: dx, y: dy * 0.5 }); // Reduce vertical movement
         
-        // Rotation based on horizontal movement
-        const rotation = dx * 0.1;
+        // Smooth rotation based on horizontal movement
+        const rotation = (dx / screenWidth) * 30;
         rotate.setValue(rotation);
+        
+        // Subtle scale effect
+        const scaleValue = 1 - Math.abs(dx) * 0.0003;
+        scale.setValue(Math.max(scaleValue, 0.9));
       },
-      onPanResponderRelease: (event, gestureState) => {
+      onPanResponderRelease: (_, gestureState) => {
         pan.flattenOffset();
         
-        const { dx, dy } = gestureState;
-        const threshold = screenWidth * 0.3;
+        const { dx, dy, vx } = gestureState;
+        const isSwipeAction = Math.abs(dx) > SWIPE_THRESHOLD || Math.abs(vx) > 0.7;
         
-        if (Math.abs(dx) > threshold) {
-          // Swipe away
+        if (isSwipeAction) {
           const direction = dx > 0 ? 'right' : 'left';
-          const targetX = dx > 0 ? screenWidth : -screenWidth;
+          const targetX = direction === 'right' ? screenWidth * 1.5 : -screenWidth * 1.5;
+          const targetY = dy * 0.3;
+          
+          Vibration.vibrate(direction === 'right' ? [0, 50] : [0, 30]);
           
           Animated.parallel([
             Animated.timing(pan, {
-              toValue: { x: targetX, y: dy },
+              toValue: { x: targetX, y: targetY },
               duration: 300,
               useNativeDriver: false,
             }),
             Animated.timing(rotate, {
-              toValue: dx > 0 ? 30 : -30,
+              toValue: direction === 'right' ? 45 : -45,
+              duration: 300,
+              useNativeDriver: false,
+            }),
+            Animated.timing(scale, {
+              toValue: 0.8,
+              duration: 300,
+              useNativeDriver: false,
+            }),
+            Animated.timing(opacity, {
+              toValue: 0,
               duration: 300,
               useNativeDriver: false,
             }),
           ]).start(() => {
             onSwipe(direction);
+            // Reset values
             pan.setValue({ x: 0, y: 0 });
             rotate.setValue(0);
+            scale.setValue(1);
+            opacity.setValue(1);
           });
         } else {
           // Snap back
           Animated.parallel([
             Animated.spring(pan, {
               toValue: { x: 0, y: 0 },
+              tension: 120,
+              friction: 8,
               useNativeDriver: false,
             }),
             Animated.spring(rotate, {
               toValue: 0,
+              tension: 120,
+              friction: 8,
+              useNativeDriver: false,
+            }),
+            Animated.spring(scale, {
+              toValue: 1,
+              tension: 120,
+              friction: 8,
               useNativeDriver: false,
             }),
           ]).start();
@@ -139,57 +224,81 @@ function ProfileCard({ profile, isTop, onSwipe, onRevealRequest }: ProfileCardPr
   ).current;
 
   const cardStyle = {
+    opacity,
     transform: [
       { translateX: pan.x },
       { translateY: pan.y },
-      { rotate: rotate.interpolate({
-          inputRange: [-30, 0, 30],
-          outputRange: ['-30deg', '0deg', '30deg'],
+      { 
+        rotate: rotate.interpolate({
+          inputRange: [-45, 0, 45],
+          outputRange: ['-45deg', '0deg', '45deg'],
         })
       },
       { scale },
     ],
   };
 
+  const cardOffset = isTop ? 0 : index * 8;
+
   return (
     <Animated.View
-      style={[styles.card, cardStyle]}
-      {...panResponder.panHandlers}
+      style={[
+        styles.card,
+        cardStyle,
+        {
+          zIndex: isTop ? 1000 : 999 - index,
+          top: cardOffset,
+        }
+      ]}
+      {...(isTop ? panResponder.panHandlers : {})}
     >
       <View style={styles.cardContent}>
-        <Image
-          source={{ uri: profile.photo_url }}
-          style={styles.cardImage}
-          contentFit="cover"
-        />
+        {/* Image Container */}
+        <View style={styles.imageContainer}>
+          <Image
+            source={{ uri: profile.photo_url }}
+            style={styles.cardImage}
+            contentFit="cover"
+            transition={200}
+          />
+          
+          {!profile.revealed && (
+            <BlurView intensity={80} style={styles.blurOverlay}>
+              <View style={styles.blurContent}>
+                <Eye color={COLORS.white} size={40} />
+                <Text style={styles.hiddenText}>Photo Hidden</Text>
+                <Text style={styles.consentText}>
+                  Respect first, reveal with permission
+                </Text>
+              </View>
+            </BlurView>
+          )}
+          
+          {/* Gradient overlay for better text readability */}
+          <View style={styles.gradientOverlay} />
+        </View>
         
-        {!profile.revealed && (
-          <BlurView intensity={80} style={styles.blurOverlay}>
-            <View style={styles.blurContent}>
-              <Eye color={COLORS.white} size={48} />
-              <Text style={styles.hiddenText}>Photo Hidden</Text>
-              <Text style={styles.consentText}>
-                Respect first, reveal with permission
-              </Text>
-            </View>
-          </BlurView>
-        )}
-        
+        {/* Card Info */}
         <View style={styles.cardInfo}>
           <View style={styles.cardHeader}>
-            <Text style={styles.cardName}>
-              {profile.name}, {profile.age}
-            </Text>
+            <View style={styles.nameContainer}>
+              <Text style={styles.cardName}>
+                {profile.name}, {profile.age}
+              </Text>
+              <Text style={styles.distance}>{profile.distance}</Text>
+            </View>
             <TouchableOpacity style={styles.sparkleButton}>
               <Sparkles color={COLORS.secondary} size={20} />
             </TouchableOpacity>
           </View>
           
-          <Text style={styles.cardBio}>{profile.bio}</Text>
+          <Text style={styles.cardBio} numberOfLines={2}>
+            {profile.bio}
+          </Text>
           
           <View style={styles.interests}>
-            {profile.interests.slice(0, 3).map((interest, index) => (
-              <View key={index} style={styles.interestTag}>
+            {profile.interests.slice(0, 3).map((interest, idx) => (
+              <View key={idx} style={styles.interestTag}>
                 <Text style={styles.interestText}>{interest}</Text>
               </View>
             ))}
@@ -198,9 +307,13 @@ function ProfileCard({ profile, isTop, onSwipe, onRevealRequest }: ProfileCardPr
           {!profile.revealed && (
             <TouchableOpacity
               style={styles.revealButton}
-              onPress={onRevealRequest}
+              onPress={() => {
+                Vibration.vibrate(20);
+                onRevealRequest();
+              }}
+              activeOpacity={0.8}
             >
-              <Eye color={COLORS.white} size={18} />
+              <Eye color={COLORS.white} size={16} />
               <Text style={styles.revealButtonText}>Request Reveal</Text>
             </TouchableOpacity>
           )}
@@ -211,8 +324,17 @@ function ProfileCard({ profile, isTop, onSwipe, onRevealRequest }: ProfileCardPr
 }
 
 export default function DiscoverScreen() {
-  const [profiles] = useState(mockProfiles);
+  const [profiles, setProfiles] = useState(mockProfiles);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 800);
+    
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSwipe = (direction: 'left' | 'right') => {
     console.log(`Swiped ${direction} on ${profiles[currentIndex]?.name}`);
@@ -222,25 +344,53 @@ export default function DiscoverScreen() {
   const handleRevealRequest = () => {
     const currentProfile = profiles[currentIndex];
     console.log(`Reveal request sent to ${currentProfile?.name}`);
-    // TODO: Implement reveal request logic
+    // Show success feedback or modal
   };
 
-  const handlePass = () => handleSwipe('left');
-  const handleLike = () => handleSwipe('right');
+  const handlePass = () => {
+    Vibration.vibrate(25);
+    handleSwipe('left');
+  };
+  
+  const handleLike = () => {
+    Vibration.vibrate([0, 40, 20, 40]);
+    handleSwipe('right');
+  };
+
+  const resetStack = () => {
+    setCurrentIndex(0);
+    Vibration.vibrate(30);
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.gray[50]} />
+        <View style={styles.loadingContainer}>
+          <Sparkles color={COLORS.primary} size={48} />
+          <Text style={styles.loadingTitle}>Finding your matches</Text>
+          <Text style={styles.loadingSubtitle}>Preparing beautiful connections...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (currentIndex >= profiles.length) {
     return (
       <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.gray[50]} />
         <View style={styles.emptyState}>
           <Sparkles color={COLORS.primary} size={64} />
-          <Text style={styles.emptyTitle}>You&apos;ve seen everyone nearby!</Text>
+          <Text style={styles.emptyTitle}>You've seen everyone nearby!</Text>
           <Text style={styles.emptySubtitle}>
             Check back later for new connections
           </Text>
           <TouchableOpacity 
             style={styles.resetButton}
-            onPress={() => setCurrentIndex(0)}
+            onPress={resetStack}
+            activeOpacity={0.8}
           >
+            <RotateCcw color={COLORS.white} size={18} />
             <Text style={styles.resetButtonText}>Start Over</Text>
           </TouchableOpacity>
         </View>
@@ -248,18 +398,25 @@ export default function DiscoverScreen() {
     );
   }
 
+  const visibleProfiles = profiles.slice(currentIndex, currentIndex + 3);
+
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.gray[50]} />
+      
+      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Discover</Text>
         <Text style={styles.subtitle}>Find meaningful connections</Text>
       </View>
 
+      {/* Card Stack */}
       <View style={styles.cardStack}>
-        {profiles.slice(currentIndex, currentIndex + 2).map((profile, index) => (
+        {visibleProfiles.map((profile, index) => (
           <ProfileCard
-            key={profile.id}
+            key={`${profile.id}-${currentIndex}`}
             profile={profile}
+            index={index}
             isTop={index === 0}
             onSwipe={handleSwipe}
             onRevealRequest={handleRevealRequest}
@@ -267,13 +424,22 @@ export default function DiscoverScreen() {
         ))}
       </View>
 
+      {/* Action Buttons */}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.passButton} onPress={handlePass}>
-          <X color={COLORS.white} size={28} />
+        <TouchableOpacity 
+          style={styles.passButton} 
+          onPress={handlePass}
+          activeOpacity={0.7}
+        >
+          <X color={COLORS.white} size={24} />
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.likeButton} onPress={handleLike}>
-          <Heart color={COLORS.white} size={28} />
+        <TouchableOpacity 
+          style={styles.likeButton} 
+          onPress={handleLike}
+          activeOpacity={0.7}
+        >
+          <Heart color={COLORS.white} size={24} fill={COLORS.white} />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -283,32 +449,55 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb',
-    paddingBottom: 100, // Account for floating tab bar
+    backgroundColor: COLORS.gray[50],
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 40,
+  },
+  loadingTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: COLORS.gray[800],
+    marginTop: 20,
+    textAlign: 'center',
+  },
+  loadingSubtitle: {
+    fontSize: 16,
+    color: COLORS.gray[600],
+    marginTop: 8,
+    textAlign: 'center',
   },
   header: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    backdropFilter: 'blur(20px)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: COLORS.white,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: COLORS.gray[800],
+    fontWeight: '800',
+    color: COLORS.gray[900],
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: COLORS.gray[600],
     marginTop: 4,
+    fontWeight: '500',
   },
   cardStack: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: 20,
+    paddingBottom: 120,
   },
   card: {
     position: 'absolute',
@@ -317,71 +506,102 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 28,
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.25,
-    shadowRadius: 35,
-    elevation: 25,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    backdropFilter: 'blur(20px)',
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  imageContainer: {
+    flex: 1,
+    position: 'relative',
   },
   cardImage: {
     width: '100%',
-    height: '70%',
+    flex: 1,
   },
   blurOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: '70%',
+    bottom: 0,
+    zIndex: 2,
   },
   blurContent: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
   hiddenText: {
     color: COLORS.white,
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     marginTop: 12,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   consentText: {
     color: COLORS.white,
-    fontSize: 14,
+    fontSize: 13,
     textAlign: 'center',
     marginTop: 8,
     opacity: 0.9,
+    fontWeight: '500',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  gradientOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 100,
+    background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent)',
+    zIndex: 1,
   },
   cardInfo: {
-    flex: 1,
     padding: 20,
+    backgroundColor: COLORS.white,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 8,
+  },
+  nameContainer: {
+    flex: 1,
   },
   cardName: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.gray[800],
+    fontWeight: '800',
+    color: COLORS.gray[900],
+    letterSpacing: -0.5,
+  },
+  distance: {
+    fontSize: 14,
+    color: COLORS.gray[600],
+    marginTop: 2,
+    fontWeight: '500',
   },
   sparkleButton: {
     padding: 8,
+    borderRadius: 20,
+    backgroundColor: COLORS.gray[50],
   },
   cardBio: {
-    fontSize: 16,
-    color: COLORS.gray[600],
-    lineHeight: 22,
+    fontSize: 15,
+    color: COLORS.gray[700],
+    lineHeight: 20,
     marginBottom: 12,
+    fontWeight: '400',
   },
   interests: {
     flexDirection: 'row',
@@ -394,12 +614,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     marginRight: 8,
-    marginBottom: 4,
+    marginBottom: 6,
   },
   interestText: {
     fontSize: 12,
-    color: COLORS.gray[600],
-    fontWeight: '500',
+    color: COLORS.gray[700],
+    fontWeight: '600',
   },
   revealButton: {
     flexDirection: 'row',
@@ -407,50 +627,56 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.secondary,
     paddingVertical: 12,
+    paddingHorizontal: 16,
     borderRadius: 12,
+    shadowColor: COLORS.secondary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   revealButtonText: {
     color: COLORS.white,
     fontWeight: '600',
-    marginLeft: 8,
+    fontSize: 14,
+    marginLeft: 6,
   },
   actions: {
+    position: 'absolute',
+    bottom: 40,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 60,
-    paddingVertical: 30,
   },
   passButton: {
-    width: 65,
-    height: 65,
-    borderRadius: 32.5,
-    backgroundColor: 'rgba(107, 114, 128, 0.9)',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.gray[600],
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 15,
-    elevation: 15,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    backdropFilter: 'blur(10px)',
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 6,
+    marginRight: 40,
   },
   likeButton: {
-    width: 65,
-    height: 65,
-    borderRadius: 32.5,
-    backgroundColor: 'rgba(255, 107, 157, 0.9)',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 15,
-    elevation: 15,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    backdropFilter: 'blur(10px)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   emptyState: {
     flex: 1,
@@ -460,27 +686,37 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.gray[800],
+    fontWeight: '800',
+    color: COLORS.gray[900],
     marginTop: 20,
     textAlign: 'center',
+    letterSpacing: -0.5,
   },
   emptySubtitle: {
     fontSize: 16,
     color: COLORS.gray[600],
     marginTop: 8,
     textAlign: 'center',
+    lineHeight: 22,
   },
   resetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 24,
     marginTop: 24,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   resetButtonText: {
     color: COLORS.white,
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 16,
+    marginLeft: 6,
   },
 });

@@ -14,6 +14,13 @@ export function AppFlow() {
     completeSplash 
   } = useAppState();
 
+  console.log('AppFlow: Current state', { 
+    isLoading, 
+    isAuthenticated, 
+    isOnboardingComplete, 
+    showSplash 
+  });
+
   // Show splash first
   if (showSplash) {
     return <SplashScreen onAnimationComplete={completeSplash} />;
@@ -28,9 +35,11 @@ export function AppFlow() {
   if (isAuthenticated) {
     // If onboarding is not complete, redirect to onboarding
     if (!isOnboardingComplete) {
+      console.log('AppFlow: Redirecting to onboarding');
       return <Redirect href="/onboarding" />;
     }
     // Otherwise redirect to main app
+    console.log('AppFlow: Redirecting to main app');
     return <Redirect href="/(tabs)/discover" />;
   }
 

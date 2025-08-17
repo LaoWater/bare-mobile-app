@@ -43,7 +43,7 @@ const INTERESTS = [
 ];
 
 export default function ProfileScreen() {
-  const { signOut } = useAppState();
+  const { signOut, completeOnboarding } = useAppState();
   const [editing, setEditing] = useState(false);
   
   // Mock profile data - in real app this would come from Supabase
@@ -101,7 +101,7 @@ export default function ProfileScreen() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -301,6 +301,18 @@ export default function ProfileScreen() {
           <TouchableOpacity style={styles.actionItem}>
             <Settings color={COLORS.gray[600]} size={24} />
             <Text style={styles.actionText}>Settings & Privacy</Text>
+          </TouchableOpacity>
+          
+          {/* Temporary debug button for testing */}
+          <TouchableOpacity
+            style={styles.actionItem}
+            onPress={() => {
+              completeOnboarding();
+              Alert.alert('Debug', 'Onboarding marked as complete');
+            }}
+          >
+            <Settings color={COLORS.secondary} size={24} />
+            <Text style={[styles.actionText, { color: COLORS.secondary }]}>Complete Onboarding (Debug)</Text>
           </TouchableOpacity>
           
           <TouchableOpacity

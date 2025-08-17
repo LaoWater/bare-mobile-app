@@ -44,6 +44,7 @@ export function AppProvider({ children }: AppProviderProps) {
       try {
         // Check if onboarding is complete
         const onboardingComplete = await storage.isOnboardingComplete();
+        console.log('AppProvider: Initializing app', { user: !!user, onboardingComplete });
         
         setAppState(prev => ({
           ...prev,
@@ -82,6 +83,7 @@ export function AppProvider({ children }: AppProviderProps) {
 
   const completeOnboarding = async () => {
     try {
+      console.log('AppProvider: Completing onboarding');
       await storage.setOnboardingComplete(true);
       setAppState(prev => ({
         ...prev,
