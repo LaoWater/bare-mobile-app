@@ -188,12 +188,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white,
+    paddingBottom: 120, // Account for floating tab bar
   },
   header: {
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backdropFilter: 'blur(20px)',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray[100],
+    borderBottomColor: 'rgba(243, 244, 246, 0.5)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
   title: {
     fontSize: 28,
@@ -210,9 +218,18 @@ const styles = StyleSheet.create({
   },
   matchItem: {
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray[50],
+    borderBottomColor: 'rgba(243, 244, 246, 0.3)',
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    marginHorizontal: 16,
+    marginVertical: 2,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   matchInfo: {
     flexDirection: 'row',

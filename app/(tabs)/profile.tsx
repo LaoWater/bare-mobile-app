@@ -24,6 +24,7 @@ import {
   MapPin
 } from 'lucide-react-native';
 import { useAuth } from '../../hooks/useAuth';
+import { router } from 'expo-router';
 
 const COLORS = {
   primary: '#FF6B9D',
@@ -76,7 +77,10 @@ export default function ProfileScreen() {
           onPress: async () => {
             const { error } = await signOut();
             if (error) {
-              Alert.alert('Error', error.message);
+              Alert.alert('Error', error.message || 'Failed to sign out');
+            } else {
+              // Navigate back to test screen after sign out
+              router.replace('/test');
             }
           },
         },
@@ -320,12 +324,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white,
+    paddingBottom: 120, // Account for floating tab bar
   },
   header: {
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backdropFilter: 'blur(20px)',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray[100],
+    borderBottomColor: 'rgba(243, 244, 246, 0.5)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
   headerTop: {
     flexDirection: 'row',
@@ -339,7 +351,17 @@ const styles = StyleSheet.create({
   },
   profileImageSection: {
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 40,
+    backgroundColor: 'rgba(249, 250, 251, 0.8)',
+    backdropFilter: 'blur(10px)',
+    marginHorizontal: 20,
+    marginTop: 20,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
   },
   imageContainer: {
     position: 'relative',

@@ -57,8 +57,18 @@ export function useAuth() {
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    return { error };
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (!error) {
+        // Clear local state immediately
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+      }
+      return { error };
+    } catch (err) {
+      return { error: err };
+    }
   };
 
   return {
