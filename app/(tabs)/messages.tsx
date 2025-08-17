@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white,
-    paddingBottom: 120, // Account for floating tab bar
+    paddingBottom: 100, // Account for floating tab bar
   },
   header: {
     paddingHorizontal: 20,

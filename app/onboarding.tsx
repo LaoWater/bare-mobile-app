@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { useAppState } from '../providers/AppProvider';
 import { 
   Camera, 
   ArrowRight, 
@@ -96,6 +96,7 @@ function OnboardingStep({ isActive, children }: OnboardingStepProps) {
 }
 
 export default function OnboardingScreen() {
+  const { completeOnboarding } = useAppState();
   const [currentStep, setCurrentStep] = useState(0);
   const [profile, setProfile] = useState({
     name: '',
@@ -175,9 +176,9 @@ export default function OnboardingScreen() {
     }
   };
 
-  const completeOnboarding = () => {
+  const handleCompleteOnboarding = async () => {
     // TODO: Save profile to Supabase
-    router.replace('/(tabs)');
+    await completeOnboarding();
   };
 
   return (
@@ -404,7 +405,7 @@ export default function OnboardingScreen() {
               Your profile is ready. Start discovering meaningful connections with people who value consent and authenticity.
             </Text>
             
-            <TouchableOpacity style={styles.startButton} onPress={completeOnboarding}>
+            <TouchableOpacity style={styles.startButton} onPress={handleCompleteOnboarding}>
               <Text style={styles.startButtonText}>Start Discovering</Text>
               <Heart color={COLORS.white} size={20} />
             </TouchableOpacity>

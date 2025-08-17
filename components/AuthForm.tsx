@@ -47,7 +47,7 @@ export function AuthForm() {
       } else if (isSignUp) {
         Alert.alert('Success', 'Please check your email to verify your account');
       }
-    } catch (err) {
+    } catch {
       Alert.alert('Error', 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);

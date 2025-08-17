@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Heart, MessageCircle, User } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
 
@@ -10,53 +10,63 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
-          bottom: 0,
+          bottom: Platform.OS === 'ios' ? 20 : 10,
           left: 20,
           right: 20,
-          marginBottom: Platform.OS === 'ios' ? 34 : 20, // Account for safe area
-          height: 70,
-          borderRadius: 25,
-          backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.95)',
+          height: 65,
+          borderRadius: 20,
+          backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.95)',
           borderTopWidth: 0,
           elevation: 0,
           shadowColor: '#000',
           shadowOffset: {
             width: 0,
-            height: 10,
+            height: 8,
           },
-          shadowOpacity: 0.15,
-          shadowRadius: 20,
-          backdropFilter: 'blur(20px)',
+          shadowOpacity: 0.2,
+          shadowRadius: 16,
           borderWidth: 1,
-          borderColor: 'rgba(255, 255, 255, 0.2)',
+          borderColor: 'rgba(255, 255, 255, 0.3)',
         },
         tabBarBackground: Platform.OS === 'ios' ? () => (
           <BlurView 
-            intensity={95} 
+            intensity={100} 
             style={{
               position: 'absolute',
               top: 0,
               left: 0,
               bottom: 0,
               right: 0,
-              borderRadius: 25,
+              borderRadius: 20,
               overflow: 'hidden',
             }}
           />
-        ) : undefined,
+        ) : () => (
+          <View style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            bottom: 0,
+            right: 0,
+            borderRadius: 20,
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          }} />
+        ),
         tabBarActiveTintColor: '#FF6B9D',
-        tabBarInactiveTintColor: 'rgba(107, 114, 128, 0.8)',
+        tabBarInactiveTintColor: '#6b7280',
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '600',
-          marginTop: -2,
-          marginBottom: 2,
+          marginTop: 2,
+          marginBottom: 4,
         },
         tabBarIconStyle: {
-          marginTop: 5,
+          marginTop: 8,
+          marginBottom: 0,
         },
         tabBarItemStyle: {
-          paddingVertical: 8,
+          height: 65,
+          paddingVertical: 4,
         },
       }}
     >
@@ -67,8 +77,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <Heart 
               color={color} 
-              size={focused ? size + 2 : size} 
+              size={focused ? 26 : 24} 
               fill={focused ? color : 'transparent'}
+              strokeWidth={focused ? 2.5 : 2}
             />
           ),
         }}
@@ -80,8 +91,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <MessageCircle 
               color={color} 
-              size={focused ? size + 2 : size}
+              size={focused ? 26 : 24}
               fill={focused ? color : 'transparent'}
+              strokeWidth={focused ? 2.5 : 2}
             />
           ),
         }}
@@ -93,8 +105,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <User 
               color={color} 
-              size={focused ? size + 2 : size}
+              size={focused ? 26 : 24}
               fill={focused ? color : 'transparent'}
+              strokeWidth={focused ? 2.5 : 2}
             />
           ),
         }}

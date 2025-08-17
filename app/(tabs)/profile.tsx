@@ -23,8 +23,7 @@ import {
   Palette,
   MapPin
 } from 'lucide-react-native';
-import { useAuth } from '../../hooks/useAuth';
-import { router } from 'expo-router';
+import { useAppState } from '../../providers/AppProvider';
 
 const COLORS = {
   primary: '#FF6B9D',
@@ -44,7 +43,7 @@ const INTERESTS = [
 ];
 
 export default function ProfileScreen() {
-  const { signOut } = useAuth();
+  const { signOut } = useAppState();
   const [editing, setEditing] = useState(false);
   
   // Mock profile data - in real app this would come from Supabase
@@ -75,12 +74,11 @@ export default function ProfileScreen() {
           text: 'Sign Out',
           style: 'destructive',
           onPress: async () => {
-            const { error } = await signOut();
-            if (error) {
-              Alert.alert('Error', error.message || 'Failed to sign out');
-            } else {
-              // Navigate back to test screen after sign out
-              router.replace('/test');
+            try {
+              await signOut();
+              // Navigation will be handled automatically by AppFlow
+            } catch {
+              Alert.alert('Error', 'Failed to sign out');
             }
           },
         },
@@ -324,7 +322,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white,
-    paddingBottom: 120, // Account for floating tab bar
+    paddingBottom: 100, // Account for floating tab bar
   },
   header: {
     paddingHorizontal: 20,

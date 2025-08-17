@@ -283,8 +283,8 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%)',
-    paddingBottom: 120, // Account for floating tab bar
+    backgroundColor: '#f9fafb',
+    paddingBottom: 100, // Account for floating tab bar
   },
   header: {
     paddingHorizontal: 20,
