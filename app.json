@@ -1,14 +1,15 @@
 {
   "expo": {
-    "name": "bare-dating-app",
+    "name": "Bare Dating",
     "slug": "bare-dating-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/bare_logo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "scheme": "bare-dating",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/bare_yen.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -17,13 +18,19 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/bare_logo.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/bare_logo.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
